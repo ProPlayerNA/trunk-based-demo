@@ -1,0 +1,31 @@
+name: ci
+on:
+  pull_request:
+  merge_group:        # runs when a PR enters a merge queue (org repos)
+  push:
+    branches: [main]  # trunk must stay green after every merge
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run check-flags
+  pr-title:
+    # The PR title becomes the squash commit, so it must be a Conventional Commit.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

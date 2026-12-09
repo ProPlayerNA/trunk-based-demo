@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# One-time repo settings for trunk-based development. Usage: scripts/setup-repo.sh owner/name
+set -euo pipefail
+repo="${1:?usage: scripts/setup-repo.sh owner/name}"
+
+# Squash-only, PR title becomes the commit subject, branches auto-delete after merge.
+gh api -X PATCH "repos/$repo" \
+  -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false \
+  -F delete_branch_on_merge=true -F allow_auto_merge=true \
+  -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY >/dev/null
+
+gh api -X POST "repos/$repo/rulesets" --input .github/rulesets/main.json >/dev/null
+echo "configured $repo"
