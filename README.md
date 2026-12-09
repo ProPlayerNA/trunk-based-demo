@@ -1,6 +1,23 @@
 # trunk-based-demo
 
-A working example of **trunk-based development (TBD) on GitHub** with **feature flags**. It uses GitHub Flow mechanics (branch → PR → squash-merge) with the TBD rules that make it fast and safe.
+A working example of **trunk-based development (TBD) on GitHub**: short-lived branches, a protected `main`, feature flags, layered CI, security scanning, automatic labels and automated releases with **release-please**. Every piece was itself merged through this flow, so the [closed PRs](../../pulls?q=is%3Apr+is%3Aclosed) are the walkthrough.
+
+## The flow
+
+```mermaid
+flowchart LR
+  B["short-lived branch<br/>feat/… fix/…"] --> PR[pull request]
+  PR --> L[labeler<br/>area/* type/*]
+  PR --> C{required checks}
+  C --> U[unit + 90% coverage]
+  C --> I[integration]
+  C --> T[pr-title<br/>Conventional Commit]
+  C --> D[dependency-review]
+  PR --> Q[CodeQL<br/>JS + workflows]
+  C -->|all green: auto-merge| M[(main<br/>squash, linear)]
+  M --> RP[release-please<br/>updates release PR]
+  RP -->|merge release PR| R[tag vX.Y.Z<br/>GitHub release + CHANGELOG]
+```
 
 ## Why TBD in 2026
 
@@ -17,23 +34,62 @@ Choose Git Flow (`develop` / `release/*`) only when you ship several supported v
 |---|---|
 | `main` is the only long-lived branch and is always deployable | ruleset: no deletion, no force-push |
 | Every change goes through a PR | ruleset: `pull_request` |
-| CI must pass: unit tests (≥90% coverage), integration tests, flag hygiene | ruleset: required checks `unit`, `integration`, `pr-title` |
+| Unit tests with ≥90% line coverage | required check `unit` |
+| Real HTTP server tests | required check `integration` |
+| PR title is a [Conventional Commit](https://www.conventionalcommits.org) | required check `pr-title` |
+| No new vulnerable dependencies (moderate+) | required check `dependency-review` |
 | Squash merges only, so history stays linear: one PR = one commit | ruleset + repo settings |
-| PR title is a [Conventional Commit](https://www.conventionalcommits.org) | `pr-title` job |
 | Branches live less than a day; split bigger work behind a flag | team habit + PR template |
-| Branches are deleted after merge | repo setting |
-| Releases are tags cut from `main`, never branches | `release` workflow |
+| Releases are tags cut from `main`, never branches | release-please |
 
 ## Daily loop
 
 ```bash
 git switch main && git pull
-git switch -c feat/short-thing        # small scope, hours not days
+git switch -c feat/short-thing        # the prefix sets the type/* label
 # ...code + tests, commit as often as you like (it gets squashed)...
 git push -u origin HEAD
 gh pr create --fill --title "feat: short thing"
 gh pr merge --auto --squash           # merges itself once CI is green
 ```
+
+## Tests
+
+| Suite | Where | What |
+|---|---|---|
+| Unit | `test/unit/` | Pure functions; Node's built-in runner and coverage, so no dependencies. Fails under 90% lines. |
+| Integration | `test/integration/` | Boots the real server on a random port and tests it over HTTP. |
+
+`npm test` runs both; `npm run test:unit` and `npm run test:integration` run one each.
+
+## Security
+
+| Layer | Tool |
+|---|---|
+| Code (SAST) | CodeQL `security-extended` on the JavaScript and on the workflows themselves (script-injection checks). Runs on PRs, on `main` and weekly. |
+| New dependencies | `dependency-review` fails a PR that adds a moderate+ CVE |
+| Existing dependencies and actions | Dependabot version + security updates, titled `ci(deps):` / `fix(deps):` |
+| Supply chain | Every action is pinned to a commit SHA (Dependabot bumps the SHA and its `# vX.Y.Z` comment) |
+| Least privilege | Workflow tokens are read-only by default and each job asks for what it needs; `persist-credentials: false` |
+| Secrets | Secret scanning + push protection |
+| Disclosure | [SECURITY.md](SECURITY.md) + private vulnerability reporting |
+
+`pull_request_target` is deliberately avoided: GitHub restricts it on public repos by default.
+
+## Labels
+
+[`actions/labeler`](.github/labeler.yml) tags every PR:
+- `area/app`, `area/tests`, `area/ci`, `area/docs` and `feature-flag`, from the files it changes
+- `type/feature`, `type/fix`, `type/maintenance`, from the branch prefix
+
+release-please adds `autorelease: pending` / `tagged` to its own PRs.
+
+## Releases (release-please)
+
+1. Each merge to `main` updates one open PR, **`chore(main): release x.y.z`**, with the next semantic version taken from the commit types (`feat` → minor, `fix` → patch, `feat!` → major) and a generated `CHANGELOG.md`.
+2. Merge that PR when you want to ship. release-please tags `main` (`vX.Y.Z`) and publishes a GitHub release.
+
+PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so the release workflow dispatches CI on the release branch itself. A GitHub App token is the alternative if you'd rather have the PR trigger CI on its own.
 
 ## Feature flags
 
@@ -45,19 +101,13 @@ FLAG_PERSONALIZED_GREETING=true npm start   # on in this environment only
 
 Each flag declares an `owner` and a `remove_by` date. After `remove_by`, `npm run check-flags` fails CI, so flags can't turn into permanent dead branches in the code.
 
-### Flag lifecycle: three small PRs
+The flag lifecycle took three small PRs (#1–#3):
 
-The git history of this repo shows these steps:
+1. **`feat: add personalized greeting behind flag`**: the new code path merged with the flag **off**. It's safe to deploy and tests cover both states.
+2. **`feat: enable personalized greeting`**: a one-line flip. Roll back by reverting it, or by setting `FLAG_…=false` in the environment.
+3. **`refactor: remove personalized_greeting flag`**: deletes the flag and the old path.
 
-1. **`feat: add personalized greeting behind flag`** — the new code path is merged with the flag **off**. It's safe to deploy because nothing changes for users, and tests cover both states.
-2. **`feat: enable personalized greeting`** — flip `enabled: true`. Roll back by reverting this one-line PR, or by setting `FLAG_…=false` in the environment.
-3. **`refactor: remove personalized_greeting flag`** — delete the flag and the old code path. The feature is now just code.
-
-This repo's flags are deliberately tiny: a JSON file plus env overrides. When you need per-user targeting, percentage rollouts or runtime toggles without a deploy, keep the same `isEnabled()` call sites and move to an [OpenFeature](https://openfeature.dev) provider (flagd, LaunchDarkly, Unleash, …).
-
-## Releasing
-
-Run **Actions → release → Run workflow** with a version such as `v1.0.0`. It tags the current `main` and publishes release notes generated from the squash commits. To hotfix, fix forward on `main` and cut a new tag.
+This repo's flags are deliberately tiny. When you need per-user targeting or percentage rollouts, keep the `isEnabled()` call sites and switch to an [OpenFeature](https://openfeature.dev) provider.
 
 ## Setup (once per repo)
 
@@ -65,6 +115,12 @@ Run **Actions → release → Run workflow** with a version such as `v1.0.0`. It
 scripts/setup-repo.sh OWNER/trunk-based-demo
 ```
 
-This sets squash-only merges, the PR title as the commit subject, auto-delete of merged branches and auto-merge, and applies [the ruleset](.github/rulesets/main.json). On a personal (non-org) account rulesets need a public repo, and merge queues need an organization repo. CI already listens for `merge_group`, so you can turn the queue on later.
+The script is idempotent. It sets:
+- squash-only merges, branch auto-delete and auto-merge
+- the [ruleset](.github/rulesets/main.json)
+- read-only workflow tokens, and lets Actions open PRs (needed by release-please)
+- secret scanning, push protection, Dependabot alerts and fixes, and private vulnerability reporting
 
-Run locally: `npm test` (unit + integration), `npm start`, then `curl 'localhost:3000/?name=Ada'`.
+On a personal account rulesets need a public repo, and merge queues need an organization repo. CI already listens for `merge_group`.
+
+Run locally: `npm test`, `npm start`, then `curl 'localhost:3000/?name=Ada'`.
