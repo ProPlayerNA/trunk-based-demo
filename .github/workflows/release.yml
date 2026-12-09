@@ -1,21 +1,34 @@
 name: release
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Version tag to cut from main, e.g. v1.2.0
-        required: true
+  push:
+    branches: [main]
 permissions:
-  contents: write
+  contents: write        # tags, releases, CHANGELOG commits
+  pull-requests: write   # the release PR
+  actions: write         # dispatch CI on the release PR
+concurrency: release
 jobs:
-  release:
-    if: github.ref == 'refs/heads/main'
+  release-please:
     runs-on: ubuntu-latest
     steps:
-      - name: Tag main and publish release notes
+      # Keeps a "chore(main): release x.y.z" PR open with the next version + CHANGELOG.
+      # Merging that PR tags main and publishes the GitHub release.
+      - id: rp
+        uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      # PRs opened with GITHUB_TOKEN don't trigger workflows, so the required checks would never
+      # report. workflow_dispatch is the exception GitHub allows, so start CI on the release branch.
+      - name: Run CI on the release PR
+        if: steps.rp.outputs.prs_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
         run: |
-          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must look like v1.2.3"; exit 1; }
-          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes
+          branch=$(gh pr list --repo "$GITHUB_REPOSITORY" --label 'autorelease: pending' --json headRefName -q '.[0].headRefName')
+          [ -n "$branch" ] && gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+
+      - name: Release summary
+        if: steps.rp.outputs.release_created == 'true'
+        run: echo "Released ${{ steps.rp.outputs.tag_name }} → ${{ steps.rp.outputs.html_url }}" >> "$GITHUB_STEP_SUMMARY"

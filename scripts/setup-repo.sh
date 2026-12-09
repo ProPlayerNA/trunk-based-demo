@@ -15,6 +15,10 @@ if [ -n "$id" ]; then
 else
   gh api -X POST "repos/$repo/rulesets" --input .github/rulesets/main.json >/dev/null
 fi
+# release-please opens its release PR with GITHUB_TOKEN; tokens stay read-only by default.
+gh api -X PUT "repos/$repo/actions/permissions/workflow" \
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true >/dev/null
+
 # Security: secret scanning + push protection, Dependabot alerts/fixes, private vulnerability reports.
 gh api -X PATCH "repos/$repo" --input - >/dev/null <<'JSON'
 {"security_and_analysis": {"secret_scanning": {"status": "enabled"}, "secret_scanning_push_protection": {"status": "enabled"}}}
