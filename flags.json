@@ -1,8 +1,1 @@
-{
-  "personalized_greeting": {
-    "enabled": true,
-    "owner": "@ProPlayerNA",
-    "remove_by": "2027-01-31",
-    "description": "Greet the caller by name instead of 'world'."
-  }
-}
+{}
