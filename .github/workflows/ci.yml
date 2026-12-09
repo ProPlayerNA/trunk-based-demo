@@ -34,6 +34,19 @@ jobs:
           node-version: 24
       - run: npm run test:integration
 
+  dependency-review:
+    # Blocks PRs that add dependencies with known vulnerabilities or disallowed licenses.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # summary comment on failure
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          comment-summary-in-pr: on-failure
+
   pr-title:
     # The PR title becomes the squash commit, so it must be a Conventional Commit.
     if: github.event_name == 'pull_request'
