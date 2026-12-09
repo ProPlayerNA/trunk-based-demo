@@ -15,4 +15,11 @@ if [ -n "$id" ]; then
 else
   gh api -X POST "repos/$repo/rulesets" --input .github/rulesets/main.json >/dev/null
 fi
+# Security: secret scanning + push protection, Dependabot alerts/fixes, private vulnerability reports.
+gh api -X PATCH "repos/$repo" --input - >/dev/null <<'JSON'
+{"security_and_analysis": {"secret_scanning": {"status": "enabled"}, "secret_scanning_push_protection": {"status": "enabled"}}}
+JSON
+gh api -X PUT "repos/$repo/vulnerability-alerts" >/dev/null
+gh api -X PUT "repos/$repo/automated-security-fixes" >/dev/null
+gh api -X PUT "repos/$repo/private-vulnerability-reporting" >/dev/null
 echo "configured $repo"
