@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/ProPlayerNA/trunk-based-demo/compare/v1.0.0...v1.0.1) (2026-12-09)
+
+
+### Documentation
+
+* explain feature flags and the broken-main runbook ([#11](https://github.com/ProPlayerNA/trunk-based-demo/issues/11)) ([2153fa2](https://github.com/ProPlayerNA/trunk-based-demo/commit/2153fa2ee01163189d47ba3ea5ea97d28725bbe6))
+
 ## 1.0.0 (2026-12-09)
 
 
