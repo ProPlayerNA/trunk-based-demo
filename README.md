@@ -17,7 +17,7 @@ Choose Git Flow (`develop` / `release/*`) only when you ship several supported v
 |---|---|
 | `main` is the only long-lived branch and is always deployable | ruleset: no deletion, no force-push |
 | Every change goes through a PR | ruleset: `pull_request` |
-| CI must pass: tests and flag hygiene | ruleset: required checks `test`, `pr-title` |
+| CI must pass: unit tests (≥90% coverage), integration tests, flag hygiene | ruleset: required checks `unit`, `integration`, `pr-title` |
 | Squash merges only, so history stays linear: one PR = one commit | ruleset + repo settings |
 | PR title is a [Conventional Commit](https://www.conventionalcommits.org) | `pr-title` job |
 | Branches live less than a day; split bigger work behind a flag | team habit + PR template |
@@ -67,4 +67,4 @@ scripts/setup-repo.sh OWNER/trunk-based-demo
 
 This sets squash-only merges, the PR title as the commit subject, auto-delete of merged branches and auto-merge, and applies [the ruleset](.github/rulesets/main.json). On a personal (non-org) account rulesets need a public repo, and merge queues need an organization repo. CI already listens for `merge_group`, so you can turn the queue on later.
 
-Run locally: `npm test`, `npm start`, then `curl 'localhost:3000/?name=Ada'`.
+Run locally: `npm test` (unit + integration), `npm start`, then `curl 'localhost:3000/?name=Ada'`.

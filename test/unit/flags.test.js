@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isEnabled, staleFlags } from '../src/flags.js';
+import { isEnabled, staleFlags } from '../../src/flags.js';
 
 const defs = { beta: { enabled: false, remove_by: '2027-01-01' } };
 

@@ -1,8 +1,4 @@
-import { createServer } from 'node:http';
-import { greet } from './greet.js';
+import { createApp } from './app.js';
 
 const port = Number(process.env.PORT ?? 3000);
-createServer((req, res) => {
-  const name = new URL(req.url, 'http://localhost').searchParams.get('name');
-  res.end(`${greet(name)}\n`);
-}).listen(port, () => console.log(`listening on :${port}`));
+createApp().listen(port, () => console.log(`listening on :${port}`));
