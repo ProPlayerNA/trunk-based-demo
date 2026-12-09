@@ -4,7 +4,6 @@ on:
   merge_group:         # runs when a PR enters a merge queue (org repos)
   push:
     branches: [main]   # trunk must stay green after every merge
-  workflow_dispatch:   # lets the release workflow run CI on release-please's PR
 permissions:
   contents: read
 concurrency:

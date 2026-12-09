@@ -89,7 +89,10 @@ release-please adds `autorelease: pending` / `tagged` to its own PRs.
 1. Each merge to `main` updates one open PR, **`chore(main): release x.y.z`**, with the next semantic version taken from the commit types (`feat` → minor, `fix` → patch, `feat!` → major) and a generated `CHANGELOG.md`.
 2. Merge that PR when you want to ship. release-please tags `main` (`vX.Y.Z`) and publishes a GitHub release.
 
-PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so the release workflow dispatches CI on the release branch itself. A GitHub App token is the alternative if you'd rather have the PR trigger CI on its own.
+**Release PR and CI.** PRs opened with `GITHUB_TOKEN` never trigger workflows, and checks from a `workflow_dispatch` run aren't linked to the PR, so the ruleset would block the release PR. Two options:
+
+- **Recommended:** a GitHub App with *Contents* and *Pull requests* read/write, installed on this repo. Set the repo variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`; the release workflow then opens the PR as the app and CI runs normally.
+- **Without an app:** close and reopen the release PR yourself. That counts as your event, so CI runs.
 
 ## Feature flags
 
@@ -118,7 +121,7 @@ scripts/setup-repo.sh OWNER/trunk-based-demo
 The script is idempotent. It sets:
 - squash-only merges, branch auto-delete and auto-merge
 - the [ruleset](.github/rulesets/main.json)
-- read-only workflow tokens, and lets Actions open PRs (needed by release-please)
+- read-only workflow tokens, and lets Actions open PRs (needed by release-please without an app)
 - secret scanning, push protection, Dependabot alerts and fixes, and private vulnerability reporting
 
 On a personal account rulesets need a public repo, and merge queues need an organization repo. CI already listens for `merge_group`.
