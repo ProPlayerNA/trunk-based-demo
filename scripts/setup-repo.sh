@@ -9,5 +9,10 @@ gh api -X PATCH "repos/$repo" \
   -F delete_branch_on_merge=true -F allow_auto_merge=true \
   -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY >/dev/null
 
-gh api -X POST "repos/$repo/rulesets" --input .github/rulesets/main.json >/dev/null
+id=$(gh api "repos/$repo/rulesets" -q '.[] | select(.name=="protect-trunk") | .id')
+if [ -n "$id" ]; then
+  gh api -X PUT "repos/$repo/rulesets/$id" --input .github/rulesets/main.json >/dev/null
+else
+  gh api -X POST "repos/$repo/rulesets" --input .github/rulesets/main.json >/dev/null
+fi
 echo "configured $repo"
