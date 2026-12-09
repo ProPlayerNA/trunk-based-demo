@@ -1,7 +1,9 @@
 name: labeler
 on:
-  # Runs the base-branch workflow so fork PRs can be labelled; it never checks out PR code.
-  pull_request_target:
+  # Not pull_request_target: GitHub restricts it on public repos by default (privileged token + untrusted PRs).
+  # Trade-off: PRs from forks get a read-only token, so they are not labelled.
+  pull_request:
+    types: [opened, synchronize, reopened]
 permissions:
   contents: read
   pull-requests: write
