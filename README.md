@@ -2,6 +2,8 @@
 
 A working example of **trunk-based development (TBD) on GitHub**: short-lived branches, a protected `main`, feature flags, layered CI, security scanning, automatic labels and automated releases with **release-please**. Every piece was itself merged through this flow, so the [closed PRs](../../pulls?q=is%3Apr+is%3Aclosed) are the walkthrough.
 
+**Jump to:** [Feature flags](#feature-flags) · [When `main` is broken](#when-main-is-broken) · [Releases](#releases-release-please) · [Security](#security)
+
 ## The flow
 
 ```mermaid
@@ -96,21 +98,105 @@ release-please adds `autorelease: pending` / `tagged` to its own PRs.
 
 ## Feature flags
 
-Flags live in [`flags.json`](flags.json), which is reviewed in git like code. An environment variable overrides the default for one environment:
+Trunk-based development means unfinished work merges to `main` every day. Feature flags keep that work **deployed but switched off** until it's ready, so *merging* and *releasing* become separate decisions.
 
-```bash
-FLAG_PERSONALIZED_GREETING=true npm start   # on in this environment only
+### How they work here
+
+```
+flags.json (default, in git) ──► isEnabled('name') ◄── FLAG_NAME env var (per-environment override)
 ```
 
-Each flag declares an `owner` and a `remove_by` date. After `remove_by`, `npm run check-flags` fails CI, so flags can't turn into permanent dead branches in the code.
+- [`flags.json`](flags.json) holds each flag's **default**. Changing it is a PR, so every release decision is reviewed, tested and revertable.
+- [`isEnabled(name)`](src/flags.js) returns the default unless an environment variable `FLAG_<NAME>` is set to `true` or `false`. The override lets you turn a feature on in staging only, or switch it off in one environment without a code change.
+- An **unknown flag name throws**, so a typo fails loudly in tests instead of silently staying off.
+- Each flag has an **`owner`** and a **`remove_by`** date. `npm run check-flags` runs in CI and fails once a date has passed, which forces cleanup.
 
-The flag lifecycle took three small PRs (#1–#3):
+```json
+{
+  "new_checkout": {
+    "enabled": false,
+    "owner": "@your-handle",
+    "remove_by": "2027-03-31",
+    "description": "One-page checkout replacing the 3-step flow."
+  }
+}
+```
 
-1. **`feat: add personalized greeting behind flag`**: the new code path merged with the flag **off**. It's safe to deploy and tests cover both states.
-2. **`feat: enable personalized greeting`**: a one-line flip. Roll back by reverting it, or by setting `FLAG_…=false` in the environment.
-3. **`refactor: remove personalized_greeting flag`**: deletes the flag and the old path.
+```js
+import { isEnabled } from './flags.js';
 
-This repo's flags are deliberately tiny. When you need per-user targeting or percentage rollouts, keep the `isEnabled()` call sites and switch to an [OpenFeature](https://openfeature.dev) provider.
+if (isEnabled('new_checkout')) return renderOnePageCheckout();
+return renderLegacyCheckout();
+```
+
+```bash
+FLAG_NEW_CHECKOUT=true npm start    # try it locally or in one environment
+```
+
+### Lifecycle of a flag: three or more small PRs
+
+| PR | Title | What changes | Risk |
+|---|---|---|---|
+| 1…n | `feat: add X behind flag` | Flag added with `enabled: false`; the new code path is built across as many small PRs as it takes | None. Users see no change |
+| n+1 | `feat: enable X` | `enabled: true`. This is the release | Low. Roll back by reverting this one-line PR, or set `FLAG_X=false` |
+| n+2 | `refactor: remove X flag` | Delete the flag, the `if`, and the old path | None |
+
+PRs #1–#3 in this repo did exactly this for `personalized_greeting`.
+
+### Rules
+
+- **Default off.** A new flag is always merged with `enabled: false`.
+- **Test both states.** Pass the override into the function under test (`greet(name, { FLAG_X: 'true' })`) rather than mutating global state. See [the greet tests from PR #1](../../blob/975d23d/test/greet.test.js).
+- **One flag, one decision.** Don't nest flags or reuse one for unrelated features.
+- **Flags are debt.** Choose a `remove_by` within weeks, not quarters. If the check fails, remove the flag; extend the date only with a reason in the PR.
+- **Release toggles only.** For per-user targeting, percentage rollouts, A/B tests or runtime switches without a deploy, keep the `isEnabled()` call sites and switch to an [OpenFeature](https://openfeature.dev) provider (flagd, LaunchDarkly, Unleash, …).
+
+## When `main` is broken
+
+`main` must always be deployable, so a red `main` is the team's top priority: **stop the line, restore green, then fix properly.** Reverting first is the default. It's quick, mechanical and safe, and the real fix can then be made calmly in a normal PR.
+
+### 1. Notice and announce
+
+- The `ci` run on `main` fails, or a deploy or alert shows a regression.
+- Tell the team that `main` is red and that you're on it. Nobody merges unrelated PRs until it's green: auto-merge PRs would land on a broken base.
+
+### 2. Find the culprit
+
+```bash
+gh run list --branch main --workflow ci --limit 5    # first red run = first bad commit
+git log --oneline -5                                  # one squash commit per PR → the PR number is in the title
+```
+
+Because every PR is a single squash commit, the bad commit *is* the bad PR.
+
+### 3. Restore green. Pick the fastest safe option
+
+| Situation | Action |
+|---|---|
+| The change is behind a flag | **Turn the flag off.** Set `FLAG_X=false` in the affected environment immediately, then open a PR flipping the default. |
+| Anything else (the default) | **Revert the PR:** `gh pr revert <N> --title 'fix: revert "<original title>"'`, then `gh pr merge --auto --squash`. |
+| The fix is obvious and small (minutes, not hours) | **Fix forward** in a normal `fix:` PR. If it isn't green within ~15 minutes, revert instead. |
+| CI failed but the code is fine (flaky test, runner outage) | Re-run the failed jobs: `gh run rerun <run-id> --failed`. Then open an issue for the flaky test. Don't ignore it. |
+
+Revert title format: `gh pr revert` defaults to `Revert "…"`, which fails `pr-title`. A `fix: revert "…"` title passes, and release-please puts it in the changelog as a patch.
+
+### 4. Never
+
+- **Never push to `main` directly or force-push.** The ruleset blocks both. Reverts go through a PR and CI like everything else, because a broken revert just breaks `main` twice.
+- **Don't disable required checks** to get a fix in. If a check itself is wrong, fix the check in a PR.
+- **Don't "fix it on a branch" and keep merging other work** on top of a red `main`.
+
+### 5. If a broken version was already released
+
+1. Revert or fix on `main` as above. The `fix:` title makes release-please propose a patch version (e.g. `1.2.1`).
+2. Merge the release PR to ship it. Every release is a tag on `main`, so there are no release branches to patch.
+3. If you can't wait for that, redeploy the previous tag (`v1.2.0`) while the fix goes through.
+
+### 6. Afterwards
+
+- Add the test that would have caught it. It goes in the fix PR, not in a "later" ticket.
+- If it got past CI, ask why: is a check missing, too slow, or flaky? Prevention belongs in the pipeline, not in reminders.
+- Short, blameless write-up for anything that reached users.
 
 ## Setup (once per repo)
 
