@@ -10,8 +10,12 @@ permissions:
 jobs:
   analyze:
     name: analyze (${{ matrix.language }})
+    # Code scanning on a private repo needs GitHub Advanced Security; without it the upload fails.
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     permissions:
+      contents: read          # job-level permissions replace the workflow's: checkout needs this
+      actions: read           # CodeQL reads workflow run info on private repos
       security-events: write
     strategy:
       fail-fast: false
