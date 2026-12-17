@@ -198,6 +198,18 @@ Revert title format: `gh pr revert` defaults to `Revert "…"`, which fails `pr-
 - If it got past CI, ask why: is a check missing, too slow, or flaky? Prevention belongs in the pipeline, not in reminders.
 - Short, blameless write-up for anything that reached users.
 
+## Migrating another repo (Claude Code skill)
+
+[`.claude/skills/gitflow-to-tbd`](.claude/skills/gitflow-to-tbd/SKILL.md) is a Claude Code skill that moves a repo from Git Flow (dev/alpha/beta branches, back-merges, semantic-release) to the setup in this repo: protected main, `ci-ok`, release-please, pre-releases from tags, and gated publish or deploy. It works for Python libraries and for deployed applications, and ships the templates it copies.
+
+It's available automatically when Claude Code runs in this repo. To use it in other repos, link it into your user skills:
+
+```bash
+ln -s "$PWD/.claude/skills/gitflow-to-tbd" ~/.claude/skills/gitflow-to-tbd
+```
+
+Then, in the repo to migrate, ask Claude to "move this repo to trunk-based development" or type `/gitflow-to-tbd`.
+
 ## Setup (once per repo)
 
 ```bash
