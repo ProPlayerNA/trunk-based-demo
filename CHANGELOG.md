@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.2](https://github.com/ProPlayerNA/trunk-based-demo/compare/v1.0.1...v1.0.2) (2026-12-18)
+
+
+### Documentation
+
+* add the gitflow-to-tbd Claude Code skill for migrating other repos ([#15](https://github.com/ProPlayerNA/trunk-based-demo/issues/15)) ([86555af](https://github.com/ProPlayerNA/trunk-based-demo/commit/86555afc965f2ae3a74c398691248ea6b3db84ea))
+
+
+### CI / Security
+
+* **deps:** Bump googleapis/release-please-action from 5.0.1 to 5.0.2 in the actions group ([#13](https://github.com/ProPlayerNA/trunk-based-demo/issues/13)) ([af8e830](https://github.com/ProPlayerNA/trunk-based-demo/commit/af8e83000d164cef82f5f1618dc579a8ff602808))
+* keep CI green while the repo is private ([#16](https://github.com/ProPlayerNA/trunk-based-demo/issues/16)) ([9e25e9c](https://github.com/ProPlayerNA/trunk-based-demo/commit/9e25e9c07e781443c5aaefa12588d7050d7a474b))
+* require approval for every outside contributor's workflow run ([#17](https://github.com/ProPlayerNA/trunk-based-demo/issues/17)) ([7475d81](https://github.com/ProPlayerNA/trunk-based-demo/commit/7475d81ec62635bfa352ef5079fd7cd8417f97fa))
+
 ## [1.0.1](https://github.com/ProPlayerNA/trunk-based-demo/compare/v1.0.0...v1.0.1) (2026-12-09)
 
 
