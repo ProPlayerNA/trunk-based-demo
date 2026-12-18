@@ -158,6 +158,7 @@ A branch is only justified for patching an old major version: cut `release/1.x` 
 - **`pull_request_target` is restricted on public repos.** Run actions/labeler on `pull_request`.
 - **Ruff formats Python code blocks in `README.md`.** Run lint locally before pushing docs.
 - **A brand-new GHCR package** can refuse the first manifest push. Re-running the job worked.
+- **Self-hosted runners and public repos don't mix.** Anyone can fork a public repo and open a PR, and an approved run executes their code on your machine. Keep self-hosted runners on private repos. If a public repo must use one, run only GitHub-hosted runners on `pull_request`, and guard self-hosted jobs with `if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository`. `setup-repo.sh` also makes every outside contributor's run wait for approval.
 - **Template repositories don't copy rulesets or settings.** That's why the ruleset file and `setup-repo.sh` live in the repo. For many repos in an organization, prefer org-level rulesets targeted by a custom property, ideally managed with Terraform.
 
 ## Rules for you while migrating

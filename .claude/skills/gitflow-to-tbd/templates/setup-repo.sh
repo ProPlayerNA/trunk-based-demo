@@ -22,6 +22,13 @@ fi
 gh api -X PUT "repos/$repo/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true >/dev/null
 
+# Outside contributors: every fork PR's workflows wait for an admin to approve them, and actions
+# must be pinned to a full commit SHA. Pushes, manual runs and re-runs already need write access.
+gh api -X PUT "repos/$repo/actions/permissions/fork-pr-contributor-approval" \
+  -f approval_policy=all_external_contributors >/dev/null
+gh api -X PUT "repos/$repo/actions/permissions" -F enabled=true -f allowed_actions=all \
+  -F sha_pinning_required=true >/dev/null
+
 # Security: secret scanning + push protection, Dependabot alerts/fixes.
 gh api -X PATCH "repos/$repo" --input - >/dev/null <<'JSON'
 {"security_and_analysis": {"secret_scanning": {"status": "enabled"}, "secret_scanning_push_protection": {"status": "enabled"}}}
