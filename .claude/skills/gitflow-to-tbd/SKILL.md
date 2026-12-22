@@ -17,7 +17,6 @@ Templates are in `templates/` next to this file. Copy them, then adapt names, co
 | `release-please-config.json` | repo root | release type, tag format, changelog sections |
 | `release-library.yml` | `.github/workflows/release.yml` | library: release PR → tag → build → PyPI |
 | `deliver-app.yml` | `.github/workflows/deliver.yml` | app: image per SHA → dev → release PR → gated prod |
-| `dependabot.yml` | `.github/dependabot.yml` | bumps with Conventional Commit prefixes |
 
 Working reference implementations: github.com/ProPlayerNA/trunk-based-python-demo (library) and github.com/ProPlayerNA/trunk-based-app-demo (application).
 
@@ -96,10 +95,10 @@ Show the user this inventory and the plan before you change anything.
    - squash-only merges, with the PR title as the commit subject;
    - automatic deletion of merged branches and auto-merge;
    - read-only workflow tokens by default;
-   - secret scanning with push protection, Dependabot alerts and Dependabot security fixes;
+   - secret scanning with push protection, and vulnerability alerts (Renovate reads them to open security PRs);
    - the ruleset;
    - the environments.
-4. Point Dependabot's commit prefixes at Conventional Commit types (`templates/dependabot.yml`), so a runtime dependency bump becomes `fix(deps)` and makes a patch release, while dev dependencies and Actions bumps make no release.
+4. Dependency updates come from Renovate, which the user sets up. Its PR titles must be Conventional Commits or `pr-title` fails: `fix(deps)` for runtime dependencies, which makes a patch release, and `chore(deps)` for the rest, which doesn't.
 
 ## Step 6: publish (library) or deploy (application)
 
