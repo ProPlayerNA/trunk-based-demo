@@ -70,8 +70,8 @@ gh pr merge --auto --squash           # merges itself once CI is green
 |---|---|
 | Code (SAST) | CodeQL `security-extended` on the JavaScript and on the workflows themselves (script-injection checks). Runs on PRs, on `main` and weekly. |
 | New dependencies | `dependency-review` fails a PR that adds a moderate+ CVE |
-| Existing dependencies and actions | Dependabot version + security updates, titled `ci(deps):` / `fix(deps):` |
-| Supply chain | Every action is pinned to a commit SHA (Dependabot bumps the SHA and its `# vX.Y.Z` comment) |
+| Existing dependencies and actions | Renovate version + security updates, titled `ci(deps):` / `fix(deps):` |
+| Supply chain | Every action is pinned to a commit SHA (Renovate bumps the SHA and its `# vX.Y.Z` comment) |
 | Least privilege | Workflow tokens are read-only by default and each job asks for what it needs; `persist-credentials: false` |
 | Secrets | Secret scanning + push protection |
 | Disclosure | [SECURITY.md](SECURITY.md) + private vulnerability reporting |
@@ -220,7 +220,7 @@ The script is idempotent. It sets:
 - squash-only merges, branch auto-delete and auto-merge
 - the [ruleset](.github/rulesets/main.json)
 - read-only workflow tokens, and lets Actions open PRs (needed by release-please without an app)
-- secret scanning, push protection, Dependabot alerts and fixes, and private vulnerability reporting
+- secret scanning, push protection, vulnerability alerts (read by Renovate), and private vulnerability reporting
 
 On a personal account rulesets need a public repo, and merge queues need an organization repo. CI already listens for `merge_group`.
 
