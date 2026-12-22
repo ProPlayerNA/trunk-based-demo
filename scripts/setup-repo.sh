@@ -26,11 +26,11 @@ gh api -X PUT "repos/$repo/actions/permissions/fork-pr-contributor-approval" \
 gh api -X PUT "repos/$repo/actions/permissions" -F enabled=true -f allowed_actions=all \
   -F sha_pinning_required=true >/dev/null
 
-# Security: secret scanning + push protection, Dependabot alerts/fixes, private vulnerability reports.
+# Security: secret scanning + push protection, vulnerability alerts (Renovate reads them), private vulnerability reports.
 gh api -X PATCH "repos/$repo" --input - >/dev/null <<'JSON'
 {"security_and_analysis": {"secret_scanning": {"status": "enabled"}, "secret_scanning_push_protection": {"status": "enabled"}}}
 JSON
 gh api -X PUT "repos/$repo/vulnerability-alerts" >/dev/null
-gh api -X PUT "repos/$repo/automated-security-fixes" >/dev/null
+gh api -X DELETE "repos/$repo/automated-security-fixes" >/dev/null   # Renovate opens the security PRs
 gh api -X PUT "repos/$repo/private-vulnerability-reporting" >/dev/null
 echo "configured $repo"
